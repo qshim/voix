@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { usePresentationStore } from '../../stores/presentationStore';
 import { BackgroundPresetTile } from '../BackgroundPresetTile';
 import { IconChevronRight, IconChevronDown } from '../icons';
-import { BACKGROUND_PRESETS, BG_PALETTES, PRESET_FOLD_HEADER_STYLE, SECTION_CONTAINER_STYLE } from './constants';
+import { BACKGROUND_PRESETS, BG_PALETTES, PRESET_FOLD_TRIGGER_STYLE, SECTION_CONTAINER_STYLE } from './constants';
 import type { BackgroundPresetKind } from '@shared/types';
 
 export function BackgroundSettings({ isNight }: { isNight: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const { presentation, currentSlideIndex, updateSlide } = usePresentationStore();
+  const accentColor = isNight ? '#5f9dff' : '#2a241f';
 
   const currentSlide = presentation?.slides[currentSlideIndex];
   const currentPreset = BACKGROUND_PRESETS.find((p) => p.kind === currentSlide?.background?.kind);
@@ -80,17 +81,19 @@ export function BackgroundSettings({ isNight }: { isNight: boolean }) {
 
   return (
     <div style={SECTION_CONTAINER_STYLE(isNight)}>
-      <div style={PRESET_FOLD_HEADER_STYLE}>
+      <button
+        type="button"
+        className="gen-subtle-hover"
+        onClick={() => setIsOpen((v) => !v)}
+        style={PRESET_FOLD_TRIGGER_STYLE}
+        title={isOpen ? 'Collapse' : 'Expand'}
+        aria-expanded={isOpen}
+      >
         <div className="gen-label" style={{ marginBottom: 0, opacity: 0.8 }}>Background</div>
-        <button
-          type="button"
-          onClick={() => setIsOpen((v) => !v)}
-          style={{ border: 'none', background: 'transparent', color: 'var(--gen-text-sub)', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 0 }}
-          title={isOpen ? 'Collapse' : 'Expand'}
-        >
+        <span style={{ color: 'var(--gen-text-sub)', display: 'flex', alignItems: 'center' }} aria-hidden="true">
           {isOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
-        </button>
-      </div>
+        </span>
+      </button>
       {isOpen && (
         <div style={{ borderTop: '1px solid var(--gen-border)' }}>
           <div style={{ padding: 10, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
@@ -173,7 +176,7 @@ export function BackgroundSettings({ isNight }: { isNight: boolean }) {
                         onChange={(e) => updateBackgroundParam(p.key, Number(e.target.value))}
                         style={{
                           width: '100%',
-                          accentColor: '#5f9dff',
+                          accentColor,
                           ['--slider-fill' as string]: `${percent}%`,
                         }}
                       />

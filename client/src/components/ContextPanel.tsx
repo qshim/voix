@@ -8,12 +8,13 @@ import { API_HOST } from '../api';
 import { MiniTabBtn } from './panels/MiniTabBtn';
 import { LabeledInput } from './panels/LabeledInput';
 import { BackgroundSettings } from './panels/BackgroundSettings';
-import { GenTextSettings } from './panels/GenTextSettings';
 import { TextStyleSettings } from './panels/TextStyleSettings';
+import { AnimationSettings } from './panels/AnimationSettings';
+import { ValidationSettings } from './panels/ValidationSettings';
 import { VisualMediaSettings } from './panels/VisualMediaSettings';
 import { AssetManager } from './panels/AssetManager';
 
-type MediaTabId = 'preset' | 'visual' | 'asset';
+type MediaTabId = 'design' | 'media' | 'library';
 type UiThemeMode = 'morning' | 'night';
 
 export function ContextPanel({ themeMode = 'night' }: { themeMode?: UiThemeMode }) {
@@ -22,7 +23,7 @@ export function ContextPanel({ themeMode = 'night' }: { themeMode?: UiThemeMode 
 
   const [isDragging, setIsDragging] = useState(false);
   const [presetUrl, setPresetUrl] = useState('');
-  const [mediaTab, setMediaTab] = useState<MediaTabId>('preset');
+  const [mediaTab, setMediaTab] = useState<MediaTabId>('design');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -110,33 +111,33 @@ export function ContextPanel({ themeMode = 'night' }: { themeMode?: UiThemeMode 
       className="p-4 pb-16 space-y-4"
       style={{
         overflowX: 'hidden',
-        background: isNight ? 'rgba(12,16,24,0.82)' : '#f2f2f2',
+        background: isNight ? 'rgba(12,16,24,0.82)' : '#f1ebe4',
         color: isNight ? '#f5f7ff' : '#171717',
         boxSizing: 'border-box',
         backdropFilter: isNight ? 'blur(12px)' : 'none',
-        '--gen-bg-soft': isNight ? 'rgba(16,17,20,0.82)' : '#ececec',
-        '--gen-white': isNight ? 'rgba(18,19,23,0.9)' : '#ffffff',
+        '--gen-bg-soft': isNight ? 'rgba(16,17,20,0.82)' : '#e9e1d8',
+        '--gen-white': isNight ? 'rgba(18,19,23,0.9)' : '#fcfaf7',
         '--gen-text': isNight ? '#f5f7ff' : '#171717',
-        '--gen-text-sub': isNight ? '#c1c3c9' : '#4a4a4a',
-        '--gen-text-mute': isNight ? '#8a8d95' : '#707070',
-        '--gen-border': isNight ? 'rgba(255,255,255,0.14)' : '#d2d2d2',
+        '--gen-text-sub': isNight ? '#c1c3c9' : '#5d554d',
+        '--gen-text-mute': isNight ? '#8a8d95' : '#847970',
+        '--gen-border': isNight ? 'rgba(255,255,255,0.14)' : '#d3c8bc',
         '--gen-black': isNight ? '#0d111a' : '#111111',
-        '--gen-bg-gray': isNight ? 'rgba(35,36,42,0.58)' : '#e9e9e9',
-        '--gen-btn-active-bg': isNight ? '#2c2e34' : '#d9dde6',
-        '--gen-btn-active-text': isNight ? '#f5f7ff' : '#151b26',
-        '--gen-btn-muted-bg': isNight ? '#202227' : '#ebeff5',
-        '--gen-btn-muted-text': isNight ? '#f5f7ff' : '#1a1f2e',
-        '--gen-btn-solid-bg': isNight ? '#27292f' : '#c5cedd',
-        '--gen-btn-solid-text': isNight ? '#f5f7ff' : '#121826',
+        '--gen-bg-gray': isNight ? 'rgba(35,36,42,0.58)' : '#e7ddd2',
+        '--gen-btn-active-bg': isNight ? '#2c2e34' : '#dbd1c6',
+        '--gen-btn-active-text': isNight ? '#f5f7ff' : '#181512',
+        '--gen-btn-muted-bg': isNight ? '#202227' : '#f4eee7',
+        '--gen-btn-muted-text': isNight ? '#f5f7ff' : '#241f1a',
+        '--gen-btn-solid-bg': isNight ? '#27292f' : '#cabfaf',
+        '--gen-btn-solid-text': isNight ? '#f5f7ff' : '#181512',
       } as CSSProperties}
     >
       <div className="flex gap-0" style={{ border: '1px solid var(--gen-border)' }}>
-        <MiniTabBtn label="Preset" active={mediaTab === 'preset'} onClick={() => setMediaTab('preset')} />
-        <MiniTabBtn label="Motion & Img" active={mediaTab === 'visual'} onClick={() => setMediaTab('visual')} />
-        <MiniTabBtn label="Asset" active={mediaTab === 'asset'} onClick={() => setMediaTab('asset')} />
+        <MiniTabBtn label="Design" active={mediaTab === 'design'} onClick={() => setMediaTab('design')} isFirst />
+        <MiniTabBtn label="Media" active={mediaTab === 'media'} onClick={() => setMediaTab('media')} />
+        <MiniTabBtn label="Library" active={mediaTab === 'library'} onClick={() => setMediaTab('library')} />
       </div>
 
-      {mediaTab === 'preset' && (
+      {mediaTab === 'design' && (
         <>
           {/* PDF/Image/Video Drop zone */}
           <div
@@ -184,13 +185,14 @@ export function ContextPanel({ themeMode = 'night' }: { themeMode?: UiThemeMode 
           />
 
           <BackgroundSettings isNight={isNight} />
-          <GenTextSettings isNight={isNight} />
           <TextStyleSettings isNight={isNight} />
+          <AnimationSettings isNight={isNight} />
+          <ValidationSettings isNight={isNight} />
         </>
       )}
 
-      {mediaTab === 'visual' && <VisualMediaSettings />}
-      {mediaTab === 'asset' && <AssetManager isNight={isNight} />}
+      {mediaTab === 'media' && <VisualMediaSettings />}
+      {mediaTab === 'library' && <AssetManager isNight={isNight} />}
 
       {loading && (
         <div style={{ fontSize: 11, color: 'var(--gen-text-sub)', textAlign: 'center', padding: 8, letterSpacing: '0.1em' }}>

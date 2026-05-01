@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { usePresentationStore } from '../stores/presentationStore';
 import type { AppMode } from '../stores/presentationStore';
 
-export function usePresentationNavigationControls(appMode: AppMode, stopSpeaking: () => void) {
+export function usePresentationNavigationControls(
+  appMode: AppMode,
+  onNavigate: (direction: 'next' | 'prev') => void | Promise<void>,
+) {
   const wheelLockRef = useRef(false);
 
   useEffect(() => {
@@ -14,25 +16,14 @@ export function usePresentationNavigationControls(appMode: AppMode, stopSpeaking
       return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || eventTarget.isContentEditable;
     };
 
-    const navigate = (direction: 'next' | 'prev') => {
-      const store = usePresentationStore.getState();
-      if (store.isPlaying) {
-        store.cancelPlayback();
-        store.setAgentMode('idle');
-      }
-      stopSpeaking();
-      if (direction === 'next') store.nextSlide();
-      else store.prevSlide();
-    };
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (shouldIgnoreTarget(event.target)) return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        navigate('next');
+        void onNavigate('next');
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        navigate('prev');
+        void onNavigate('prev');
       }
     };
 
@@ -50,7 +41,7 @@ export function usePresentationNavigationControls(appMode: AppMode, stopSpeaking
       }, 420);
 
       event.preventDefault();
-      navigate(event.deltaY > 0 ? 'next' : 'prev');
+      void onNavigate(event.deltaY > 0 ? 'next' : 'prev');
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -59,5 +50,5 @@ export function usePresentationNavigationControls(appMode: AppMode, stopSpeaking
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('wheel', onWheel);
     };
-  }, [appMode, stopSpeaking]);
+  }, [appMode, onNavigate]);
 }

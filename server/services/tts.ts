@@ -3,10 +3,11 @@ import OpenAI from 'openai';
 /**
  * OpenAI Text-to-Speech.
  * Model: tts-1-hd (higher quality, slightly slower than tts-1)
- * Voices: alloy, echo, fable, onyx, nova, shimmer
+ * Voices: alloy, ash, coral, echo, fable, onyx, nova, sage, shimmer
  *   - onyx: deep male — good for professional presentations
  *   - nova: bright female
  *   - alloy: neutral, balanced
+ *   - coral: warm, clear
  */
 let _client: OpenAI | null = null;
 function getClient(): OpenAI {
@@ -14,7 +15,16 @@ function getClient(): OpenAI {
   return _client;
 }
 
-export type TtsVoice = 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer';
+export type TtsVoice =
+  | 'alloy'
+  | 'ash'
+  | 'coral'
+  | 'echo'
+  | 'fable'
+  | 'onyx'
+  | 'nova'
+  | 'sage'
+  | 'shimmer';
 
 export async function synthesizeSpeech(
   text: string,

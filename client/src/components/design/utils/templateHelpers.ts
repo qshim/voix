@@ -49,14 +49,96 @@ export function getMotionAnimation(
   if (!preset || preset === 'none') return {};
   const safeIntensity = Math.max(0.1, Math.min(2.4, intensity || 1));
   const safeSpeed = Math.max(0.25, Math.min(2.5, speed || 1));
+  const duration = `${(0.72 / safeSpeed).toFixed(2)}s`;
+  const loopDuration = `${(3.4 / safeSpeed).toFixed(2)}s`;
   return {
-    animationName: `gen-motion-${preset}`,
-    animationDuration: `${(2 / safeSpeed).toFixed(2)}s`,
-    animationTimingFunction: 'ease-in-out',
-    animationIterationCount: 'infinite',
-    animationFillMode: 'both',
+    ...getMotionCssProps(preset, duration, loopDuration),
+    willChange: 'transform, opacity, filter, background-position, letter-spacing',
+    backfaceVisibility: 'hidden',
     ['--motion-intensity' as string]: safeIntensity,
   };
+}
+
+export function getBlockMotionStyles(
+  preset?: string,
+  intensity = 1,
+  speed = 1,
+  text = '',
+): { wrapperStyle: CSSProperties; textStyle: CSSProperties } {
+  if (!preset || preset === 'none') return { wrapperStyle: {}, textStyle: {} };
+  const safeIntensity = Math.max(0.1, Math.min(2.4, intensity || 1));
+  const safeSpeed = Math.max(0.25, Math.min(2.5, speed || 1));
+  const duration = `${(0.9 / safeSpeed).toFixed(2)}s`;
+  const loopDuration = `${(3.8 / safeSpeed).toFixed(2)}s`;
+  const sharedVars: CSSProperties = {
+    ['--motion-intensity' as string]: safeIntensity,
+    ['--motion-steps' as string]: Math.max(8, Math.min(36, Math.ceil((text || '').length || 18))),
+  };
+
+  switch (preset) {
+    case 'shinyText':
+    case 'gradientText':
+    case 'blurText':
+    case 'scrollFloat':
+    case 'splitText':
+    case 'textType':
+      return {
+        wrapperStyle: { display: 'inline-block', width: '100%', ...sharedVars },
+        textStyle: {},
+      };
+    case 'variableProximity':
+      return {
+        wrapperStyle: { display: 'inline-block', width: '100%', ...sharedVars },
+        textStyle: getMotionCssProps(preset, duration, loopDuration),
+      };
+    default:
+      return {
+        wrapperStyle: {
+          display: 'inline-block',
+          width: '100%',
+          ...sharedVars,
+          ...getMotionCssProps(preset, duration, loopDuration),
+        },
+        textStyle: {},
+      };
+  }
+}
+
+function getMotionCssProps(
+  preset: string,
+  duration: string,
+  loopDuration: string,
+): CSSProperties {
+  switch (preset) {
+    case 'shinyText':
+      return {
+        color: 'transparent',
+        backgroundImage: 'linear-gradient(110deg, rgba(255,255,255,0.2) 12%, rgba(255,255,255,0.95) 28%, rgba(147,197,253,0.95) 40%, rgba(255,255,255,0.24) 58%)',
+        backgroundSize: '220% 100%',
+        backgroundClip: 'text',
+        WebkitBackgroundClip: 'text',
+        animation: `gen-motion-shiny ${loopDuration} linear infinite`,
+      };
+    case 'blurText':
+      return {
+        animation: `gen-motion-blurText ${duration} cubic-bezier(0.16, 1, 0.3, 1) 1 both`,
+      };
+    case 'gradientText':
+      return {
+        color: 'transparent',
+        backgroundImage: 'linear-gradient(90deg, #f8fbff 0%, #93c5fd 24%, #60a5fa 50%, #c4b5fd 76%, #f8fbff 100%)',
+        backgroundSize: '240% 100%',
+        backgroundClip: 'text',
+        WebkitBackgroundClip: 'text',
+        animation: `gen-motion-gradientText ${loopDuration} linear infinite`,
+      };
+    case 'variableProximity':
+      return {
+        animation: `gen-motion-variableProximity ${loopDuration} ease-in-out infinite`,
+      };
+    default:
+      return {};
+  }
 }
 
 export function createEditableTemplateBlocks(

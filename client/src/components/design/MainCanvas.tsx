@@ -25,7 +25,9 @@ export function MainCanvas({
   isVoicePlaying,
   onPlayGeneratedVoice,
 }: MainCanvasProps) {
+  const stageViewportRef = useRef<HTMLDivElement>(null);
   const stageCanvasRef = useRef<HTMLDivElement>(null);
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [selectedMediaUrl, setSelectedMediaUrl] = useState<string | null>(null);
   const [mediaPtr, setMediaPtr] = useState<
     | { kind: 'move'; url: string; ptrOffsetX: number; ptrOffsetY: number; w: number; h: number }
@@ -37,6 +39,32 @@ export function MainCanvas({
   useEffect(() => { slideRef.current = slide; }, [slide]);
   const mediaPtrRef = useRef(mediaPtr);
   useEffect(() => { mediaPtrRef.current = mediaPtr; }, [mediaPtr]);
+  useEffect(() => {
+    const viewport = stageViewportRef.current;
+    if (!viewport) return;
+
+    const fitStage = () => {
+      const width = viewport.clientWidth;
+      const height = viewport.clientHeight;
+      if (width < 1 || height < 1) return;
+      const aspect = 16 / 9;
+      let nextWidth = width;
+      let nextHeight = nextWidth / aspect;
+      if (nextHeight > height) {
+        nextHeight = height;
+        nextWidth = nextHeight * aspect;
+      }
+      setStageSize({
+        width: Math.round(nextWidth),
+        height: Math.round(nextHeight),
+      });
+    };
+
+    fitStage();
+    const observer = new ResizeObserver(fitStage);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
 
   const parsed = parseContentLines(slide.content || '');
   const viewMode = canvasMode === 'slides' ? 'wireframe' : 'render';
@@ -142,21 +170,18 @@ export function MainCanvas({
     || backgroundKind === 'solidBlack'
     || backgroundKind === 'customVideo'
     || backgroundKind === 'customImage';
-  const textColor = isDarkBg ? '#f5f7ff' : '#111111';
-  const subTextColor = isDarkBg ? 'rgba(245,247,255,0.88)' : '#2f2f2f';
+  const forceWhiteText = isNight;
+  const textColor = forceWhiteText ? '#f5f7ff' : (isDarkBg ? '#f5f7ff' : '#111111');
+  const subTextColor = forceWhiteText ? '#f5f7ff' : (isDarkBg ? 'rgba(245,247,255,0.88)' : '#2f2f2f');
   const textShadow = isDarkBg ? '0 1px 2px rgba(0,0,0,0.45)' : '0 1px 2px rgba(255,255,255,0.4)';
   return (
-    <div style={{
-      border: isNight ? '1px solid #2b2f39' : '1px solid #c5ccd6',
-      background: isNight ? '#1f2633' : '#f2f4f8',
-      padding: 10,
-    }}
-    >
+    <div style={{ position: 'relative' }}>
       <div
+        ref={stageViewportRef}
         style={{
           width: '100%',
-          height: 'clamp(340px, 62vh, 620px)',
-          background: isNight ? '#252b36' : '#e4e8ef',
+          height: 'clamp(340px, 66vh, 720px)',
+          background: 'transparent',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -168,13 +193,15 @@ export function MainCanvas({
           id="design-slide-export-root"
           ref={stageCanvasRef}
           style={{
-            width: 'min(100%, calc(clamp(340px, 62vh, 620px) * 16 / 9))',
-            height: 'auto',
+            width: stageSize.width ? `${stageSize.width}px` : '100%',
+            height: stageSize.height ? `${stageSize.height}px` : 'auto',
             aspectRatio: '16 / 9',
             background: solidBackgroundColor ?? (hasBackground ? 'transparent' : '#ffffff'),
-            border: '1px solid #e4e4e4',
             overflow: 'hidden',
             position: 'relative',
+            boxShadow: isNight
+              ? '0 20px 48px rgba(0,0,0,0.28)'
+              : '0 18px 42px rgba(15,23,42,0.08)',
           }}
         >
           {hasProceduralBackground ? (
@@ -311,6 +338,7 @@ export function MainCanvas({
               textShadow={textShadow}
               onUpdateSlide={onUpdateSlide}
               pointerThroughCanvas={canvasMode === 'preview' && visualMediaItems.length > 0}
+              forceWhiteText={forceWhiteText}
             />
           </div>
           {hasGeneratedVoice && (

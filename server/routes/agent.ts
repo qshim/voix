@@ -1,23 +1,17 @@
 import { Router } from 'express';
-import { streamAgentResponse } from '../services/openai.js';
+import { applyValidationSuggestions, streamAgentResponse } from '../services/openai.js';
 
 export const agentRouter = Router();
 
 agentRouter.post('/stream', async (req, res) => {
   try {
-    const { mode, systemPrompt, knowledge, currentSlide, userMessage, conversationHistory } = req.body;
-
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
 
     const stream = streamAgentResponse({
-      mode,
-      systemPrompt,
-      knowledge,
-      currentSlide,
-      userMessage,
-      conversationHistory: conversationHistory || [],
+      ...req.body,
+      conversationHistory: req.body?.conversationHistory || [],
     });
 
     for await (const chunk of stream) {
@@ -28,6 +22,16 @@ agentRouter.post('/stream', async (req, res) => {
     res.end();
   } catch (error: any) {
     console.error('Agent error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+agentRouter.post('/apply-validation', async (req, res) => {
+  try {
+    const result = await applyValidationSuggestions(req.body);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Apply validation error:', error);
     res.status(500).json({ error: error.message });
   }
 });

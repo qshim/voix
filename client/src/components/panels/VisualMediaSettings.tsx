@@ -3,7 +3,6 @@ import { usePresentationStore } from '../../stores/presentationStore';
 import { useAssets } from '../../hooks/useAssets';
 import { IconImages, IconVideo } from '../icons';
 import { LabeledInput } from './LabeledInput';
-import { MOTION_PRESETS } from './constants';
 import type { Asset } from '@shared/types';
 import { API_HOST } from '../../api';
 
@@ -13,7 +12,7 @@ export function VisualMediaSettings() {
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   const { loading, uploadVideo, addFigma } = useAssets();
-  const { presentation, currentSlideIndex, updateSlide, addSlideMedia, addSlideLink } = usePresentationStore();
+  const { presentation, currentSlideIndex, addSlideMedia, addSlideLink } = usePresentationStore();
   const currentSlide = presentation?.slides[currentSlideIndex];
 
   const toAbsoluteAssetUrl = (fileUrl: string) => fileUrl.startsWith('http') ? fileUrl : `${API_HOST}${fileUrl}`;
@@ -62,23 +61,9 @@ export function VisualMediaSettings() {
     e.target.value = '';
   };
 
-  const applyTextStylePatch = (patch: {
-    motionPreset?: string;
-    motionIntensity?: number;
-    motionSpeed?: number;
-  }) => {
-    if (!currentSlide) return;
-    updateSlide(currentSlideIndex, {
-      textStyle: {
-        ...(currentSlide.textStyle ?? {}),
-        ...patch,
-      },
-    });
-  };
-
   return (
     <div className="space-y-3">
-      <div className="gen-label">Visual Upload & Motion</div>
+      <div className="gen-label">Media</div>
       <LabeledInput
         label={<><IconImages size={12} /> Figma URL</>}
         value={figmaUrl}
@@ -123,68 +108,6 @@ export function VisualMediaSettings() {
           onChange={handleVideoInput}
           className="hidden"
         />
-      </div>
-
-      <div>
-        <div className="gen-label mb-2">Gen Animation</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, marginBottom: 8 }}>
-          {MOTION_PRESETS.map((motion) => (
-            <button
-              key={motion.id}
-              onClick={() => applyTextStylePatch({ motionPreset: motion.id })}
-              style={{
-                height: 26,
-                border: currentSlide?.textStyle?.motionPreset === motion.id ? '1px solid #5f9dff' : '1px solid var(--gen-border)',
-                background: 'var(--gen-btn-muted-bg)',
-                color: 'var(--gen-btn-muted-text)',
-                fontSize: 10,
-                cursor: 'pointer',
-              }}
-            >
-              {motion.label}
-            </button>
-          ))}
-        </div>
-        <div style={{ display: 'grid', gap: 8 }}>
-          <div>
-            <div className="gen-label" style={{ marginBottom: 3 }}>
-              Motion Intensity · {Number(currentSlide?.textStyle?.motionIntensity ?? 1).toFixed(2)}
-            </div>
-            <input
-              className="bg-param-slider"
-              type="range"
-              min={0.4}
-              max={2}
-              step={0.05}
-              value={currentSlide?.textStyle?.motionIntensity ?? 1}
-              onChange={(e) => applyTextStylePatch({ motionIntensity: Number(e.target.value) })}
-              style={{
-                width: '100%',
-                accentColor: '#5f9dff',
-                ['--slider-fill' as string]: `${((Number(currentSlide?.textStyle?.motionIntensity ?? 1) - 0.4) / 1.6) * 100}%`,
-              }}
-            />
-          </div>
-          <div>
-            <div className="gen-label" style={{ marginBottom: 3 }}>
-              Motion Speed · {Number(currentSlide?.textStyle?.motionSpeed ?? 1).toFixed(2)}
-            </div>
-            <input
-              className="bg-param-slider"
-              type="range"
-              min={0.5}
-              max={2}
-              step={0.05}
-              value={currentSlide?.textStyle?.motionSpeed ?? 1}
-              onChange={(e) => applyTextStylePatch({ motionSpeed: Number(e.target.value) })}
-              style={{
-                width: '100%',
-                accentColor: '#5f9dff',
-                ['--slider-fill' as string]: `${((Number(currentSlide?.textStyle?.motionSpeed ?? 1) - 0.5) / 1.5) * 100}%`,
-              }}
-            />
-          </div>
-        </div>
       </div>
     </div>
   );

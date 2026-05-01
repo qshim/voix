@@ -3,7 +3,7 @@ import { usePresentationStore } from '../../stores/presentationStore';
 import { useAssets } from '../../hooks/useAssets';
 import { PRESET_CARDS } from '../../data/slidePresets';
 import { IconChevronRight, IconChevronDown } from '../icons';
-import { PRESET_FOLD_HEADER_STYLE, SECTION_CONTAINER_STYLE } from './constants';
+import { PRESET_FOLD_TRIGGER_STYLE, SECTION_CONTAINER_STYLE } from './constants';
 
 export function GenTextSettings({ isNight }: { isNight: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -65,19 +65,24 @@ export function GenTextSettings({ isNight }: { isNight: boolean }) {
 
   return (
     <div style={SECTION_CONTAINER_STYLE(isNight)}>
-      <div style={PRESET_FOLD_HEADER_STYLE}>
-        <div className="gen-label" style={{ marginBottom: 0, opacity: 0.8 }}>Gen Text</div>
-        <button
-          type="button"
-          onClick={() => setIsOpen((v) => !v)}
-          style={{ border: 'none', background: 'transparent', color: 'var(--gen-text-sub)', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 0 }}
-          title={isOpen ? 'Collapse' : 'Expand'}
-        >
+      <button
+        type="button"
+        className="gen-subtle-hover"
+        onClick={() => setIsOpen((v) => !v)}
+        style={PRESET_FOLD_TRIGGER_STYLE}
+        title={isOpen ? 'Collapse' : 'Expand'}
+        aria-expanded={isOpen}
+      >
+        <div className="gen-label" style={{ marginBottom: 0, opacity: 0.8 }}>Quick Slide</div>
+        <span style={{ color: 'var(--gen-text-sub)', display: 'flex', alignItems: 'center' }} aria-hidden="true">
           {isOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
-        </button>
-      </div>
+        </span>
+      </button>
       {isOpen && (
         <div style={{ padding: 8, display: 'grid', gap: 6, borderTop: '1px solid var(--gen-border)' }}>
+          <div style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--gen-text-sub)' }}>
+            제목, 라벨, 본문을 빠르게 넣어서 새 슬라이드 초안을 만드는 패널입니다.
+          </div>
           <div style={{ border: '1px solid var(--gen-border)' }}>
             <input
               value={genTitle}
@@ -121,7 +126,7 @@ export function GenTextSettings({ isNight }: { isNight: boolean }) {
               justifyContent: 'center',
               opacity: canApplyGenText ? 1 : 0.35,
             }}
-            aria-label="Create slide from Gen Text"
+            aria-label="Create quick slide"
           >
             GO
           </button>

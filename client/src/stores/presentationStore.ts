@@ -15,9 +15,7 @@ function readInitialAppMode(): AppMode {
 }
 
 function readUiThemeMode(): UiThemeMode {
-  if (typeof window === 'undefined') return 'night';
-  const saved = window.localStorage.getItem(UI_THEME_KEY);
-  return saved === 'morning' || saved === 'night' ? saved : 'night';
+  return 'night';
 }
 
 export interface InterruptContext {
@@ -29,6 +27,7 @@ export interface InterruptContext {
 interface PresentationState {
   presentation: Presentation | null;
   currentSlideIndex: number;
+  selectedTemplateBlockId: string | null;
   agentMode: AgentMode;
   appMode: AppMode;
   activePresentTool: PresentTool;
@@ -62,6 +61,7 @@ interface PresentationState {
   toggleDialogue: () => void;
 
   setPresentation: (p: Presentation) => void;
+  setSelectedTemplateBlockId: (id: string | null) => void;
   nextSlide: () => void;
   prevSlide: () => void;
   goToSlide: (index: number) => void;
@@ -99,6 +99,7 @@ interface PresentationState {
 export const usePresentationStore = create<PresentationState>((set, get) => ({
   presentation: null,
   currentSlideIndex: 0,
+  selectedTemplateBlockId: null,
   agentMode: 'idle',
   appMode: readInitialAppMode(),
   activePresentTool: 'pointer',
@@ -125,20 +126,21 @@ export const usePresentationStore = create<PresentationState>((set, get) => ({
   toggleAgent: () => set((s) => ({ agentVisible: !s.agentVisible })),
   toggleDialogue: () => set((s) => ({ dialogueOpen: !s.dialogueOpen })),
 
-  setPresentation: (p) => set({ presentation: p }),
+  setPresentation: (p) => set({ presentation: p, selectedTemplateBlockId: null }),
+  setSelectedTemplateBlockId: (id) => set({ selectedTemplateBlockId: id }),
   nextSlide: () => {
     const { currentSlideIndex, presentation } = get();
     if (presentation && currentSlideIndex < presentation.slides.length - 1) {
-      set({ currentSlideIndex: currentSlideIndex + 1, chatMessages: [], streamingText: '' });
+      set({ currentSlideIndex: currentSlideIndex + 1, chatMessages: [], streamingText: '', selectedTemplateBlockId: null });
     }
   },
   prevSlide: () => {
     const { currentSlideIndex } = get();
     if (currentSlideIndex > 0) {
-      set({ currentSlideIndex: currentSlideIndex - 1, chatMessages: [], streamingText: '' });
+      set({ currentSlideIndex: currentSlideIndex - 1, chatMessages: [], streamingText: '', selectedTemplateBlockId: null });
     }
   },
-  goToSlide: (index) => set({ currentSlideIndex: index, chatMessages: [], streamingText: '' }),
+  goToSlide: (index) => set({ currentSlideIndex: index, chatMessages: [], streamingText: '', selectedTemplateBlockId: null }),
   setAgentMode: (mode) => set({ agentMode: mode }),
   setAppMode: (mode) => {
     if (typeof window !== 'undefined') {
@@ -181,13 +183,14 @@ export const usePresentationStore = create<PresentationState>((set, get) => ({
       currentSlideIndex: slides.length - 1,
       chatMessages: [],
       streamingText: '',
+      selectedTemplateBlockId: null,
     };
   }),
   deleteSlide: (index) => set((s) => {
     if (!s.presentation || s.presentation.slides.length <= 1) return s;
     const slides = s.presentation.slides.filter((_, i) => i !== index);
     const newIndex = Math.min(s.currentSlideIndex, slides.length - 1);
-    return { presentation: { ...s.presentation, slides }, currentSlideIndex: newIndex };
+    return { presentation: { ...s.presentation, slides }, currentSlideIndex: newIndex, selectedTemplateBlockId: null };
   }),
   moveSlide: (from, to) => set((s) => {
     if (!s.presentation) return s;

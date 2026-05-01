@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { usePresentationStore } from '../../stores/presentationStore';
 import { useVoice } from '../../hooks/useVoice';
+import { useAgent } from '../../hooks/useAgent';
 import { SlideView } from '../SlideView';
 import { ControlBar } from '../ControlBar';
 import { DesignView } from '../DesignView';
@@ -9,6 +10,7 @@ import { AmbientGradient } from '../ambient/AmbientGradient';
 import { mapAgentMode } from '../ambient/states';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { projectApi } from '../../api';
+import { useProjectsStore } from '../../stores/projectsStore';
 
 import { usePresentationChromeVisibility } from '../../hooks/usePresentationChromeVisibility';
 import { usePresentationNavigationControls } from '../../hooks/usePresentationNavigationControls';
@@ -19,22 +21,22 @@ import { DialogueDrawer } from './DialogueDrawer';
 function shellThemeStyle(uiThemeMode: 'morning' | 'night'): CSSProperties {
   if (uiThemeMode === 'morning') {
     return {
-      background: '#ffffff',
-      color: '#111111',
-      ['--gen-bg' as string]: '#ffffff',
-      ['--gen-bg-soft' as string]: '#fafafa',
-      ['--gen-white' as string]: '#ffffff',
-      ['--gen-text' as string]: '#111111',
-      ['--gen-text-sub' as string]: '#666666',
-      ['--gen-text-mute' as string]: '#999999',
-      ['--gen-border' as string]: '#e5e5e5',
+      background: '#f6f2ec',
+      color: '#171412',
+      ['--gen-bg' as string]: '#f6f2ec',
+      ['--gen-bg-soft' as string]: '#efe9e1',
+      ['--gen-white' as string]: '#fcfaf7',
+      ['--gen-text' as string]: '#171412',
+      ['--gen-text-sub' as string]: '#625a52',
+      ['--gen-text-mute' as string]: '#8b8178',
+      ['--gen-border' as string]: '#d8d0c6',
       ['--gen-black' as string]: '#0a0a0a',
-      ['--gen-bg-gray' as string]: '#f5f5f5',
-      ['--gen-charcoal' as string]: '#1a1a1a',
-      ['--gen-border-strong' as string]: '#111111',
-      ['--gen-accent' as string]: '#111111',
-      ['--gen-chip-hover-bg' as string]: '#0a0a0a',
-      ['--gen-chip-hover-fg' as string]: '#ffffff',
+      ['--gen-bg-gray' as string]: '#ebe5dc',
+      ['--gen-charcoal' as string]: '#201b17',
+      ['--gen-border-strong' as string]: '#201b17',
+      ['--gen-accent' as string]: '#2a241f',
+      ['--gen-chip-hover-bg' as string]: '#201b17',
+      ['--gen-chip-hover-fg' as string]: '#fcfaf7',
     };
   }
   return {
@@ -59,9 +61,12 @@ function shellThemeStyle(uiThemeMode: 'morning' | 'night'): CSSProperties {
 
 export function MainLayout({ onLeave }: { onLeave: () => void }) {
   const { setPresentation, appMode, dialogueOpen, isPlaying, uiThemeMode, presentation, currentSlideIndex } = usePresentationStore();
+  const { projects, currentProjectId, rename } = useProjectsStore();
   const introAmbienceCtxRef = useRef<AudioContext | null>(null);
   const introAmbienceNodesRef = useRef<{ gains: GainNode[]; oscillators: OscillatorNode[] } | null>(null);
+  const navigationSpeakTokenRef = useRef(0);
   const { speak, stopSpeaking, isPlaying: isVoicePlaying } = useVoice();
+  const { bridgeToSlide } = useAgent();
 
   useAutoSave();
 
@@ -165,10 +170,53 @@ export function MainLayout({ onLeave }: { onLeave: () => void }) {
 
   // Presentation chrome is controlled directly by the hamburger toggle.
   const { visible: chromeVisible } = usePresentationChromeVisibility(appMode);
-  usePresentationNavigationControls(appMode, stopSpeaking);
+  usePresentationNavigationControls(appMode, async (direction) => {
+    const navToken = navigationSpeakTokenRef.current + 1;
+    navigationSpeakTokenRef.current = navToken;
+
+    const store = usePresentationStore.getState();
+    const { presentation: currentPresentation, currentSlideIndex: fromIndex } = store;
+    if (!currentPresentation) return;
+
+    const toIndex = direction === 'next'
+      ? Math.min(currentPresentation.slides.length - 1, fromIndex + 1)
+      : Math.max(0, fromIndex - 1);
+    if (toIndex === fromIndex) return;
+
+    const lastAssistant = [...store.chatMessages].reverse().find((message) => message.role === 'assistant');
+    const interruptedNarration = store.streamingText || lastAssistant?.content || '';
+
+    if (store.isPlaying) {
+      store.cancelPlayback();
+      store.setAgentMode('idle');
+    }
+
+    stopSpeaking();
+    if (direction === 'next') store.nextSlide();
+    else store.prevSlide();
+
+    const bridgeText = await bridgeToSlide({
+      fromIndex,
+      toIndex,
+      direction,
+      interruptedNarration,
+    });
+
+    if (bridgeText && navigationSpeakTokenRef.current === navToken) {
+      usePresentationStore.getState().setAgentMode('speaking');
+      await speak(bridgeText);
+      if (navigationSpeakTokenRef.current === navToken) {
+        usePresentationStore.getState().setAgentMode('idle');
+      }
+    }
+  });
 
   const currentSlide = presentation?.slides[currentSlideIndex];
   const currentSlideVoiceText = getSlideVoiceText(currentSlide?.speakerNotes);
+  const currentProjectName = useMemo(
+    () => projects.find((project) => project.id === currentProjectId)?.name,
+    [projects, currentProjectId],
+  );
 
   const replaySlideVoice = async () => {
     if (!currentSlideVoiceText) return;
@@ -180,15 +228,6 @@ export function MainLayout({ onLeave }: { onLeave: () => void }) {
     stopSpeaking();
     await speak(currentSlideVoiceText);
   };
-
-  useEffect(() => {
-    if (appMode !== 'present' || isPlaying || !currentSlideVoiceText) return;
-    stopSpeaking();
-    void speak(currentSlideVoiceText);
-    return () => {
-      stopSpeaking();
-    };
-  }, [appMode, currentSlideIndex, isPlaying, currentSlideVoiceText, speak, stopSpeaking]);
 
   const rootChromeStyle = useMemo(() => shellThemeStyle(uiThemeMode), [uiThemeMode]);
 
@@ -210,9 +249,13 @@ export function MainLayout({ onLeave }: { onLeave: () => void }) {
         >
           <TopBar
             visible={appMode === 'present' ? chromeVisible : true}
-            projectName={presentation?.title}
+            projectName={currentProjectName ?? presentation?.title}
             appMode={appMode}
             onLeave={onLeave}
+            onRenameProject={async (name) => {
+              if (!currentProjectId) return;
+              await rename(currentProjectId, name);
+            }}
           />
         </div>
 

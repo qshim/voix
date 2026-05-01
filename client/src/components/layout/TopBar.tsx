@@ -1,23 +1,40 @@
 import type { AppMode } from '../../stores/presentationStore';
 import { usePlayback } from '../../hooks/usePlayback';
 import { usePresentationStore } from '../../stores/presentationStore';
-import { useState } from 'react';
-import { IconClose } from '../icons';
+import { useEffect, useRef, useState } from 'react';
+import { IconClose, IconEditPencil } from '../icons';
 
 export function TopBar({
   visible,
   projectName,
   appMode,
   onLeave,
+  onRenameProject,
 }: {
   visible: boolean;
   projectName?: string;
   appMode: AppMode;
   onLeave: () => void;
+  onRenameProject?: (name: string) => Promise<void> | void;
 }) {
   const { play, pause } = usePlayback();
   const { setAppMode } = usePresentationStore();
   const [shareOpen, setShareOpen] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [draftName, setDraftName] = useState(projectName || '');
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isRenaming) {
+      setDraftName(projectName || '');
+    }
+  }, [projectName, isRenaming]);
+
+  useEffect(() => {
+    if (!isRenaming) return;
+    renameInputRef.current?.focus();
+    renameInputRef.current?.select();
+  }, [isRenaming]);
 
   const handleViewClick = () => {
     if (appMode === 'design') {
@@ -26,6 +43,17 @@ export function TopBar({
       setAppMode('design');
       pause();
     }
+  };
+
+  const commitRename = async () => {
+    const nextName = draftName.trim();
+    const currentName = (projectName || '').trim();
+    setIsRenaming(false);
+    if (!nextName || nextName === currentName) {
+      setDraftName(projectName || '');
+      return;
+    }
+    await onRenameProject?.(nextName);
   };
 
   return (
@@ -61,7 +89,7 @@ export function TopBar({
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 0,
+              gap: 8,
               color: 'rgba(255,255,255,0.4)',
               fontSize: 11,
               fontWeight: 400,
@@ -69,9 +97,62 @@ export function TopBar({
               textTransform: 'uppercase',
             }}
           >
-            <span style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
-              {projectName || 'MY FIRST PROJECT'}
-            </span>
+            {isRenaming ? (
+              <input
+                ref={renameInputRef}
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                onBlur={() => void commitRename()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void commitRename();
+                  }
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setDraftName(projectName || '');
+                    setIsRenaming(false);
+                  }
+                }}
+                style={{
+                  minWidth: 220,
+                  maxWidth: 360,
+                  padding: '4px 8px',
+                  background: 'rgba(255,255,255,0.06)',
+                  color: '#f5f7ff',
+                  border: '1px solid rgba(255,255,255,0.22)',
+                  outline: 'none',
+                  fontSize: 11,
+                  fontWeight: 500,
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                }}
+              />
+            ) : (
+              <span style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
+                {projectName || 'MY FIRST PROJECT'}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsRenaming(true)}
+              aria-label="Rename project"
+              title="Rename project"
+              style={{
+                width: 22,
+                height: 22,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'transparent',
+                border: 'none',
+                color: 'rgba(255,255,255,0.62)',
+                cursor: 'pointer',
+                padding: 0,
+              }}
+            >
+              <IconEditPencil size={13} />
+            </button>
           </div>
         </div>
 
@@ -107,22 +188,6 @@ export function TopBar({
             }}
           >
             Share
-          </button>
-          <button
-            onClick={onLeave}
-            style={{
-              padding: '8px 24px',
-              fontSize: 10,
-              fontWeight: 500,
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
-              background: 'transparent',
-              color: '#ffffff',
-              border: '1px solid rgba(255,255,255,0.3)',
-              cursor: 'pointer',
-            }}
-          >
-            And
           </button>
         </div>
       </div>

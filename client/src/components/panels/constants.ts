@@ -14,6 +14,15 @@ export const PRESET_FOLD_HEADER_STYLE: CSSProperties = {
   justifyContent: 'space-between',
 };
 
+export const PRESET_FOLD_TRIGGER_STYLE: CSSProperties = {
+  ...PRESET_FOLD_HEADER_STYLE,
+  border: 'none',
+  background: 'transparent',
+  color: 'inherit',
+  cursor: 'pointer',
+  textAlign: 'left',
+};
+
 export const SECTION_CONTAINER_STYLE = (isNight: boolean): CSSProperties => ({
   border: '1px solid var(--gen-border)',
   background: isNight ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.65)',
@@ -29,7 +38,7 @@ export const BACKGROUND_PRESETS: Array<{
   kind: BackgroundPresetKind;
   label: string;
   params: Array<{ key: string; label: string; min: number; max: number; step: number }>;
-  defaults: Record<string, number>;
+  defaults: Record<string, number | string>;
 }> = [
   {
     kind: 'iridescence',
@@ -37,94 +46,87 @@ export const BACKGROUND_PRESETS: Array<{
     params: [
       { key: 'speed', label: 'Speed', min: 0, max: 2, step: 0.05 },
       { key: 'amplitude', label: 'Amplitude', min: 0, max: 0.6, step: 0.01 },
-      { key: 'colorR', label: 'Red', min: 0, max: 1, step: 0.01 },
+      { key: 'colorR', label: 'Black', min: 0, max: 1, step: 0.01 },
       { key: 'colorB', label: 'Blue', min: 0, max: 1, step: 0.01 },
     ],
-    defaults: { speed: 1, amplitude: 0.1, colorR: 0.5, colorG: 0.6, colorB: 0.8 },
+    defaults: { speed: 0.9, amplitude: 0.08, colorR: 0.92, colorG: 0.06, colorB: 0.92 },
   },
   {
     kind: 'particles',
-    label: 'Particles',
-    params: [
-      { key: 'particleCount', label: 'Count', min: 40, max: 400, step: 10 },
-      { key: 'speed', label: 'Speed', min: 0.02, max: 0.8, step: 0.01 },
-      { key: 'particleSpread', label: 'Spread', min: 3, max: 20, step: 0.5 },
-      { key: 'particleBaseSize', label: 'Size', min: 20, max: 180, step: 5 },
-    ],
-    defaults: { particleCount: 180, speed: 0.12, particleSpread: 10, particleBaseSize: 90, colorR: 1, colorG: 1, colorB: 1 },
+    label: 'TOPOLOGY',
+    params: [],
+    defaults: { color: 5345968, backgroundColor: 462354, scaleMobile: 1 },
   },
   {
     kind: 'grainient',
-    label: 'Grainient',
+    label: 'CLOUDS',
     params: [
-      { key: 'timeSpeed', label: 'Speed', min: 0, max: 1, step: 0.01 },
-      { key: 'warpFrequency', label: 'Warp Freq', min: 1, max: 10, step: 0.1 },
-      { key: 'grainAmount', label: 'Grain', min: 0, max: 0.4, step: 0.01 },
-      { key: 'contrast', label: 'Contrast', min: 0.5, max: 2.5, step: 0.05 },
+      { key: 'speed', label: 'Speed', min: 0.05, max: 1.2, step: 0.05 },
+      { key: 'scaleMobile', label: 'Mobile Scale', min: 1, max: 8, step: 1 },
     ],
-    defaults: { timeSpeed: 0.62, warpFrequency: 6.8, warpSpeed: 2.8, grainAmount: 0.11, contrast: 1.25, saturation: 1, zoom: 0.9, colorR: 1, colorG: 1, colorB: 1 },
+    defaults: {
+      backgroundAlpha: 1,
+      backgroundColor: 0x03060c,
+      cloudColor: 0x4e6690,
+      cloudShadowColor: 0x060a12,
+      skyColor: 0x0f1b31,
+      sunColor: 0x6d86b3,
+      sunGlareColor: 0x314e7d,
+      sunlightColor: 0x486392,
+      speed: 0.32,
+      scale: 3,
+      scaleMobile: 5,
+    },
   },
   {
     kind: 'darkVeil',
-    label: 'Dark Veil',
+    label: 'WAVES',
     params: [
-      { key: 'speed', label: 'Speed', min: 0, max: 2, step: 0.05 },
-      { key: 'warpAmount', label: 'Warp', min: 0, max: 2, step: 0.05 },
-      { key: 'noiseIntensity', label: 'Noise', min: 0, max: 0.4, step: 0.01 },
-      { key: 'hueShift', label: 'Hue', min: -180, max: 180, step: 1 },
+      { key: 'waveSpeed', label: 'Wave Speed', min: 0.05, max: 1.2, step: 0.05 },
+      { key: 'waveHeight', label: 'Wave Height', min: 4, max: 40, step: 1 },
+      { key: 'zoom', label: 'Zoom', min: 0.58, max: 1.2, step: 0.01 },
+      { key: 'shininess', label: 'Shininess', min: 0, max: 60, step: 1 },
     ],
-    defaults: { speed: 0.7, warpAmount: 0.32, noiseIntensity: 0.02, hueShift: -8, scanlineIntensity: 0.05, scanlineFrequency: 1.45 },
+    defaults: { backgroundAlpha: 1, backgroundColor: 0, color: 2041641, waveHeight: 26, waveSpeed: 0.4, zoom: 0.6718990284317816, shininess: 30, scaleMobile: 1 },
   },
 ];
 
 export const BG_PALETTES: Partial<Record<BackgroundPresetKind, BgPaletteItem[]>> = {
   darkVeil: [
-    { name: 'Steel Blue', color: '#4a78cf', params: { hueShift: -8, colorR: 0.95, colorG: 0.98, colorB: 1.1 } },
-    { name: 'Cyan Blue', color: '#3ca4ff', params: { hueShift: 12, colorR: 0.85, colorG: 1.0, colorB: 1.15 } },
-    { name: 'Graphite', color: '#5a6372', params: { hueShift: -35, colorR: 0.78, colorG: 0.82, colorB: 0.9 } },
-    { name: 'Night Navy', color: '#253a6f', params: { hueShift: -20, colorR: 0.88, colorG: 0.9, colorB: 1.08 } },
+    { name: 'Dark Veil', color: '#1f2629', params: { color: 2041641 } },
+    { name: 'Steel Blue', color: '#36547d', params: { color: 3552381 } },
+    { name: 'Night Cyan', color: '#174d67', params: { color: 1525095 } },
+    { name: 'Slate Black', color: '#2a3138', params: { color: 2761016 } },
   ],
   grainient: [
-    { name: 'Blue Gray', color: '#7e93bf', params: { colorR: 0.78, colorG: 0.86, colorB: 1.02 } },
-    { name: 'Cool Blue', color: '#6ea5ff', params: { colorR: 0.72, colorG: 0.88, colorB: 1.12 } },
-    { name: 'Neutral Gray', color: '#8a8f9d', params: { colorR: 0.82, colorG: 0.82, colorB: 0.86 } },
-    { name: 'Deep Navy', color: '#3e517f', params: { colorR: 0.68, colorG: 0.78, colorB: 1.02 } },
+    { name: 'Midnight Front', color: '#314566', params: { skyColor: 0x0f1b31, cloudColor: 0x4e6690, cloudShadowColor: 0x060a12, sunColor: 0x6d86b3, sunGlareColor: 0x314e7d, sunlightColor: 0x486392 } },
+    { name: 'Deep Storm', color: '#263954', params: { skyColor: 0x0b1527, cloudColor: 0x41597f, cloudShadowColor: 0x04070f, sunColor: 0x5874a2, sunGlareColor: 0x263f6b, sunlightColor: 0x3e5882 } },
+    { name: 'Blue Eclipse', color: '#3a5481', params: { skyColor: 0x12213d, cloudColor: 0x5c79ab, cloudShadowColor: 0x070c16, sunColor: 0x7b98c9, sunGlareColor: 0x365789, sunlightColor: 0x5572a4 } },
+    { name: 'Night Overcast', color: '#203048', params: { skyColor: 0x09111f, cloudColor: 0x39506f, cloudShadowColor: 0x03060c, sunColor: 0x4e678f, sunGlareColor: 0x1f3558, sunlightColor: 0x30496d } },
   ],
   particles: [
-    { name: 'Pure White', color: '#ffffff', params: { colorR: 1, colorG: 1, colorB: 1 } },
-    { name: 'Ice Blue', color: '#b8d7ff', params: { colorR: 0.72, colorG: 0.84, colorB: 1 } },
-    { name: 'Soft Gray', color: '#b9bec7', params: { colorR: 0.73, colorG: 0.75, colorB: 0.78 } },
-    { name: 'Sky Blue', color: '#6aa9ff', params: { colorR: 0.42, colorG: 0.66, colorB: 1 } },
+    { name: 'Night Grid', color: '#517fb0', params: { color: 5345968, backgroundColor: 462354 } },
+    { name: 'Cold Steel', color: '#688fb4', params: { color: 6858676, backgroundColor: 593686 } },
+    { name: 'Ice Indigo', color: '#6f8cd7', params: { color: 7312599, backgroundColor: 396574 } },
+    { name: 'Deep Cyan', color: '#4b97b8', params: { color: 4954040, backgroundColor: 199957 } },
   ],
   iridescence: [
-    { name: 'Ocean', color: '#4d83e6', params: { colorR: 0.38, colorG: 0.52, colorB: 0.92 } },
-    { name: 'Arctic', color: '#73bbff', params: { colorR: 0.46, colorG: 0.74, colorB: 1 } },
-    { name: 'Indigo', color: '#5f67d9', params: { colorR: 0.42, colorG: 0.46, colorB: 0.86 } },
-    { name: 'Slate', color: '#8792a5', params: { colorR: 0.58, colorG: 0.62, colorB: 0.72 } },
+    { name: 'Black Blue', color: '#0f4fd8', params: { colorR: 0.92, colorG: 0.06, colorB: 0.92 } },
+    { name: 'Deep Cobalt', color: '#1564ff', params: { colorR: 0.88, colorG: 0.08, colorB: 1.0 } },
+    { name: 'Night Current', color: '#2157b8', params: { colorR: 0.96, colorG: 0.08, colorB: 0.82 } },
+    { name: 'Blue Void', color: '#2e75de', params: { colorR: 0.9, colorG: 0.1, colorB: 0.96 } },
   ],
 };
 
 export const MOTION_PRESETS: Array<{ id: string; label: string }> = [
   { id: 'none', label: 'None' },
-  { id: 'vibrate', label: 'Vibration' },
-  { id: 'bounce', label: 'Bounce' },
-  { id: 'pulse', label: 'Pulse' },
-  { id: 'float', label: 'Float' },
-  { id: 'wave', label: 'Wave' },
-  { id: 'swing', label: 'Swing' },
-  { id: 'jello', label: 'Jello' },
-  { id: 'wobble', label: 'Wobble' },
-  { id: 'shakeX', label: 'Horizontal Shake' },
-  { id: 'shakeY', label: 'Vertical Shake' },
-  { id: 'flipX', label: 'Flip X' },
-  { id: 'flipY', label: 'Flip Y' },
-  { id: 'tilt', label: 'Tilt' },
-  { id: 'zoomInOut', label: 'Zoom In/Out' },
-  { id: 'breath', label: 'Breathing' },
-  { id: 'flicker', label: 'Blinking' },
-  { id: 'heartbeat', label: 'Heartbeat' },
-  { id: 'rubberBand', label: 'Rubber Band' },
-  { id: 'roll', label: 'Roll' },
+  { id: 'shinyText', label: 'Shiny Text' },
+  { id: 'blurText', label: 'Blur Text' },
+  { id: 'gradientText', label: 'Gradient Text' },
+  { id: 'scrollFloat', label: 'Scroll Float' },
+  { id: 'splitText', label: 'Split Text' },
+  { id: 'textType', label: 'Text Type' },
+  { id: 'variableProximity', label: 'Variable Proximity' },
 ];
 
 export const sizeOptions = [

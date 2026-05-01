@@ -112,12 +112,14 @@ export function createProject(name: string, seed?: unknown): Project {
   ensureLayout();
   const id = randomUUID();
   const now = Date.now();
-  const project: Project = { id, name: name.trim() || 'Untitled', createdAt: now, updatedAt: now };
+  const projectName = name.trim() || 'Untitled';
+  const project: Project = { id, name: projectName, createdAt: now, updatedAt: now };
+  const resolvedSeed = seed ?? { ...DEFAULT_PRESENTATION, title: projectName };
 
   // Create folder structure
   mkdirSync(projectDir(id), { recursive: true });
   mkdirSync(assetsDir(id), { recursive: true });
-  writeFileSync(presentationPath(id), JSON.stringify(seed ?? DEFAULT_PRESENTATION, null, 2));
+  writeFileSync(presentationPath(id), JSON.stringify(resolvedSeed, null, 2));
   writeFileSync(qaLogPath(id), JSON.stringify([], null, 2));
   writeFileSync(assetsIndexPath(id), JSON.stringify([], null, 2));
 

@@ -1,5 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import { usePresentationStore } from '../stores/presentationStore';
+import { AnimatedTextContent } from './design/AnimatedTextContent';
+import { getBlockMotionStyles } from './design/utils/templateHelpers';
 import { IconLink, IconPdf, IconPlay } from './icons';
 import { SlideBackgroundLayer } from './backgrounds/OglBackgrounds';
 import { SlideAnnotationsOverlay } from './SlideAnnotationsOverlay';
@@ -57,7 +59,7 @@ export function SlideView({
     || backgroundKind === 'solidBlack'
     || backgroundKind === 'customVideo'
     || (backgroundKind === 'customImage');
-  const textColor = isDarkBg ? '#f5f7ff' : '#111111';
+  const textColor = isNight ? '#f5f7ff' : (isDarkBg ? '#f5f7ff' : '#111111');
   const textShadow = isDarkBg ? '0 1px 2px rgba(0,0,0,0.45)' : '0 1px 2px rgba(255,255,255,0.4)';
 
   const hasTemplateBlocks = (slide.templateTextBlocks ?? []).length > 0;
@@ -164,23 +166,49 @@ export function SlideView({
           <div className="absolute inset-0 overflow-hidden">
             {slide.templateTextBlocks?.map((block) => (
               <div
-                key={block.id}
+                key={`${block.id}-${block.motionPreset ?? 'none'}-${block.motionNonce ?? 0}`}
                 style={{
                   position: 'absolute',
                   left: `${block.x}%`,
                   top: `${block.y}%`,
                   maxWidth: `${block.maxWidth ?? 40}%`,
                   fontSize: `${block.fontSize}px`,
+                  fontFamily: block.fontFamily,
                   fontWeight: block.fontWeight ?? 400,
-                  color: textColor,
-                  lineHeight: 1.35,
+                  color: isNight ? '#f5f7ff' : (block.color ?? textColor),
+                  lineHeight: block.lineHeight ?? 1.35,
+                  letterSpacing: block.letterSpacing,
                   textShadow,
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word',
                   zIndex: block.zIndex ?? 0,
                 }}
               >
-                {block.text}
+                <div
+                  style={getBlockMotionStyles(
+                    block.motionPreset,
+                    block.motionIntensity ?? 1,
+                    block.motionSpeed ?? 1,
+                    block.text,
+                  ).wrapperStyle}
+                >
+                  <div
+                    style={getBlockMotionStyles(
+                      block.motionPreset,
+                      block.motionIntensity ?? 1,
+                      block.motionSpeed ?? 1,
+                      block.text,
+                    ).textStyle}
+                  >
+                    <AnimatedTextContent
+                      text={block.text}
+                      preset={block.motionPreset}
+                      intensity={block.motionIntensity ?? 1}
+                      speed={block.motionSpeed ?? 1}
+                      motionNonce={block.motionNonce ?? 0}
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>
@@ -226,7 +254,7 @@ export function SlideView({
 
             {/* Markdown body */}
             {slide.content && (
-              <div className="max-w-5xl w-full gen-prose">
+              <div className={`max-w-5xl w-full gen-prose${isNight ? ' gen-prose-force-white' : ''}`}>
                 <ReactMarkdown>{slide.content}</ReactMarkdown>
               </div>
             )}

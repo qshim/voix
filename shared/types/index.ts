@@ -49,6 +49,15 @@ export interface TemplateTextBlock {
   y: number;
   fontSize: number;
   fontWeight?: number;
+  fontFamily?: string;
+  lineHeight?: number;
+  letterSpacing?: string;
+  color?: string;
+  hierarchyLevel?: string;
+  motionPreset?: string;
+  motionIntensity?: number;
+  motionSpeed?: number;
+  motionNonce?: number;
   maxWidth?: number;
   zIndex?: number;
 }

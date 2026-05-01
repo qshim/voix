@@ -164,8 +164,8 @@ button {
 }
 .gen-bundled-asset-tile--light:hover {
   filter: none;
-  border-color: #5f9dff;
-  box-shadow: 0 1px 4px rgba(95, 157, 255, 0.18);
+  border-color: #2a241f;
+  box-shadow: 0 1px 4px rgba(32, 27, 23, 0.12);
 }
 
 /* Background preset picker: visual swatch + label overlay */
@@ -188,11 +188,12 @@ button {
 }
 /* Light panel: avoid filter on hover (washes out labels); use border instead */
 .gen-bg-preset-tile--light:hover {
-  border-color: #5f9dff;
+  border-color: #2a241f;
+  box-shadow: 0 4px 12px rgba(32, 27, 23, 0.08);
 }
 .gen-bg-preset-tile--selected {
-  border-color: #5f9dff;
-  box-shadow: inset 0 0 0 1px #5f9dff, 0 0 8px rgba(95, 157, 255, 0.25);
+  border-color: var(--gen-accent);
+  box-shadow: inset 0 0 0 1px var(--gen-accent), 0 0 8px rgba(0, 0, 0, 0.12);
 }
 .gen-bg-preset-tile__swatch {
   position: absolute;
@@ -301,30 +302,72 @@ textarea.gen-input {
   scrollbar-width: none;  /* Firefox */
 }
 
-@keyframes gen-motion-vibrate {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(calc(var(--motion-intensity, 1) * 0.6px), calc(var(--motion-intensity, 1) * -0.6px)); }
-  50% { transform: translate(calc(var(--motion-intensity, 1) * -0.7px), calc(var(--motion-intensity, 1) * 0.7px)); }
-  75% { transform: translate(calc(var(--motion-intensity, 1) * 0.5px), calc(var(--motion-intensity, 1) * 0.5px)); }
+@keyframes gen-motion-shiny {
+  0% { background-position: 200% 50%; }
+  100% { background-position: -40% 50%; }
 }
-@keyframes gen-motion-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--motion-intensity, 1) * -10px)); } }
-@keyframes gen-motion-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + var(--motion-intensity, 1) * 0.08)); } }
-@keyframes gen-motion-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--motion-intensity, 1) * -8px)); } }
-@keyframes gen-motion-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(calc(var(--motion-intensity, 1) * 4deg)); } }
-@keyframes gen-motion-swing { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(calc(var(--motion-intensity, 1) * -6deg)); } 75% { transform: rotate(calc(var(--motion-intensity, 1) * 6deg)); } }
-@keyframes gen-motion-jello { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(calc(1 + var(--motion-intensity, 1) * 0.08), calc(1 - var(--motion-intensity, 1) * 0.06)); } 60% { transform: scale(calc(1 - var(--motion-intensity, 1) * 0.06), calc(1 + var(--motion-intensity, 1) * 0.08)); } }
-@keyframes gen-motion-wobble { 0%, 100% { transform: translateX(0) rotate(0deg); } 25% { transform: translateX(calc(var(--motion-intensity, 1) * -6px)) rotate(calc(var(--motion-intensity, 1) * -3deg)); } 75% { transform: translateX(calc(var(--motion-intensity, 1) * 6px)) rotate(calc(var(--motion-intensity, 1) * 3deg)); } }
-@keyframes gen-motion-shakeX { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(calc(var(--motion-intensity, 1) * -6px)); } 75% { transform: translateX(calc(var(--motion-intensity, 1) * 6px)); } }
-@keyframes gen-motion-shakeY { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(calc(var(--motion-intensity, 1) * -6px)); } 75% { transform: translateY(calc(var(--motion-intensity, 1) * 6px)); } }
-@keyframes gen-motion-flipX { 0%, 100% { transform: perspective(600px) rotateX(0deg); } 50% { transform: perspective(600px) rotateX(calc(var(--motion-intensity, 1) * 24deg)); } }
-@keyframes gen-motion-flipY { 0%, 100% { transform: perspective(600px) rotateY(0deg); } 50% { transform: perspective(600px) rotateY(calc(var(--motion-intensity, 1) * 24deg)); } }
-@keyframes gen-motion-tilt { 0%, 100% { transform: skew(0deg, 0deg); } 50% { transform: skew(calc(var(--motion-intensity, 1) * 4deg), calc(var(--motion-intensity, 1) * -2deg)); } }
-@keyframes gen-motion-zoomInOut { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + var(--motion-intensity, 1) * 0.12)); } }
-@keyframes gen-motion-breath { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.78; transform: scale(calc(1 - var(--motion-intensity, 1) * 0.03)); } }
-@keyframes gen-motion-flicker { 0%, 100% { opacity: 1; } 20% { opacity: 0.82; } 40% { opacity: 0.98; } 60% { opacity: 0.72; } 80% { opacity: 0.94; } }
-@keyframes gen-motion-heartbeat { 0%, 100% { transform: scale(1); } 20% { transform: scale(calc(1 + var(--motion-intensity, 1) * 0.1)); } 40% { transform: scale(1); } 60% { transform: scale(calc(1 + var(--motion-intensity, 1) * 0.08)); } }
-@keyframes gen-motion-rubberBand { 0%, 100% { transform: scale3d(1, 1, 1); } 30% { transform: scale3d(calc(1 + var(--motion-intensity, 1) * 0.15), calc(1 - var(--motion-intensity, 1) * 0.12), 1); } 60% { transform: scale3d(calc(1 - var(--motion-intensity, 1) * 0.12), calc(1 + var(--motion-intensity, 1) * 0.15), 1); } }
-@keyframes gen-motion-roll { 0%, 100% { transform: rotate(0deg) translateX(0); } 50% { transform: rotate(calc(var(--motion-intensity, 1) * 12deg)) translateX(calc(var(--motion-intensity, 1) * 6px)); } }
+@keyframes gen-motion-blurText {
+  0% {
+    opacity: 0;
+    filter: blur(calc(var(--motion-intensity, 1) * 16px));
+    transform: translateY(calc(var(--motion-intensity, 1) * 14px)) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes gen-motion-gradientText {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes gen-motion-scrollFloat {
+  0%, 100% {
+    transform: translateY(0);
+    filter: blur(0);
+  }
+  50% {
+    transform: translateY(calc(var(--motion-intensity, 1) * -10px));
+    filter: blur(calc(var(--motion-intensity, 1) * 0.2px));
+  }
+}
+@keyframes gen-motion-splitText {
+  0% {
+    opacity: 0;
+    letter-spacing: calc(var(--motion-intensity, 1) * 0.18em);
+    transform: translateY(calc(var(--motion-intensity, 1) * 18px));
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes gen-motion-textType {
+  0% { clip-path: inset(0 100% 0 0); }
+  100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes gen-motion-caret {
+  0%, 49% { border-color: currentColor; }
+  50%, 100% { border-color: transparent; }
+}
+@keyframes gen-motion-variableProximity {
+  0%, 100% {
+    letter-spacing: 0;
+    filter: blur(0);
+    text-shadow: 0 0 0 rgba(147,197,253,0);
+  }
+  50% {
+    letter-spacing: calc(var(--motion-intensity, 1) * 0.05em);
+    filter: blur(calc(var(--motion-intensity, 1) * 0.35px));
+    text-shadow:
+      0 0 calc(var(--motion-intensity, 1) * 6px) rgba(147,197,253,0.55),
+      0 0 calc(var(--motion-intensity, 1) * 14px) rgba(196,181,253,0.25);
+  }
+}
 
 /* Scrollbar */
 * {
@@ -349,14 +392,14 @@ textarea.gen-input {
 /* Prose overrides for slide content */
 .gen-prose h1 {
   font-weight: 200;
-  font-size: clamp(48px, 7vw, 96px);
+  font-size: clamp(42px, 6vw, 82px);
   letter-spacing: -0.03em;
   line-height: 1.02;
   margin: 0 0 0.5em;
 }
 .gen-prose h2 {
   font-weight: 300;
-  font-size: clamp(32px, 4vw, 56px);
+  font-size: clamp(28px, 3.6vw, 48px);
   letter-spacing: -0.02em;
   line-height: 1.1;
   margin: 0 0 0.6em;
@@ -367,6 +410,29 @@ textarea.gen-input {
   letter-spacing: 0.02em;
   color: var(--gen-text-sub);
   margin: 0 0 0.5em;
+}
+.gen-prose h4 {
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  margin: 0 0 0.45em;
+}
+.gen-prose h5 {
+  font-weight: 500;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  color: var(--gen-text-sub);
+  margin: 0 0 0.45em;
+}
+.gen-prose h6 {
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  color: var(--gen-text-sub);
+  margin: 0 0 0.4em;
 }
 .gen-prose p {
   font-weight: 300;
@@ -435,6 +501,23 @@ textarea.gen-input {
   padding: 14px 12px;
   font-size: 15px;
   border-bottom: 1px solid var(--gen-border);
+}
+
+.gen-prose-force-white,
+.gen-prose-force-white h1,
+.gen-prose-force-white h2,
+.gen-prose-force-white h3,
+.gen-prose-force-white h4,
+.gen-prose-force-white h5,
+.gen-prose-force-white h6,
+.gen-prose-force-white p,
+.gen-prose-force-white li,
+.gen-prose-force-white strong,
+.gen-prose-force-white em,
+.gen-prose-force-white blockquote,
+.gen-prose-force-white th,
+.gen-prose-force-white td {
+  color: #f5f7ff !important;
 }
 
 /* Range sliders: visible track on WebKit (Chrome/Edge); fill via --slider-fill */

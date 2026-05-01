@@ -46,6 +46,16 @@ function fileUrlFor(projectId: string, filename: string) {
   return `/api/projects/${projectId}/assets/file/${filename}`;
 }
 
+function deleteAssetFile(projectId: string, fileUrl?: string) {
+  if (!fileUrl) return;
+  const filename = fileUrl.split('/').pop();
+  if (!filename) return;
+  const filepath = join(assetsDir(projectId), filename);
+  if (existsSync(filepath)) {
+    try { unlinkSync(filepath); } catch { /* ignore */ }
+  }
+}
+
 export const assetsRouter = Router({ mergeParams: true });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
@@ -70,13 +80,9 @@ assetsRouter.delete('/:id', (req, res) => {
   const list = loadIndex(projectId);
   const target = list.find((a) => a.id === req.params.id);
   if (!target) { res.status(404).json({ error: 'not found' }); return; }
-  if (target.fileUrl) {
-    const filename = target.fileUrl.split('/').pop();
-    if (filename) {
-      const filepath = join(assetsDir(projectId), filename);
-      if (existsSync(filepath)) { try { unlinkSync(filepath); } catch {} }
-    }
-  }
+  deleteAssetFile(projectId, target.fileUrl);
+  deleteAssetFile(projectId, target.metadata?.extractedMarkdownFileUrl);
+  deleteAssetFile(projectId, target.metadata?.extractedJsonFileUrl);
   saveIndex(projectId, list.filter((a) => a.id !== req.params.id));
   res.json({ ok: true });
 });
@@ -90,9 +96,14 @@ assetsRouter.post('/pdf', upload.single('file'), async (req, res) => {
     const filename = `${id}.pdf`;
     const dir = assetsDir(projectId);
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, filename), req.file.buffer);
+    const pdfPath = join(dir, filename);
+    writeFileSync(pdfPath, req.file.buffer);
 
-    const { text, pageCount } = await extractPdfText(req.file.buffer);
+    const { text, pageCount, parser, markdown, structuredJson } = await extractPdfText(req.file.buffer, pdfPath);
+    const markdownFilename = markdown ? `${id}.md` : null;
+    const jsonFilename = structuredJson ? `${id}.json` : null;
+    if (markdown && markdownFilename) writeFileSync(join(dir, markdownFilename), markdown);
+    if (structuredJson && jsonFilename) writeFileSync(join(dir, jsonFilename), structuredJson);
     const asset: Asset = {
       id,
       type: 'pdf',
@@ -100,7 +111,14 @@ assetsRouter.post('/pdf', upload.single('file'), async (req, res) => {
       createdAt: Date.now(),
       fileUrl: fileUrlFor(projectId, filename),
       extractedText: text.slice(0, 100000),
-      metadata: { pageCount, mimeType: 'application/pdf', size: req.file.size },
+      metadata: {
+        pageCount,
+        mimeType: 'application/pdf',
+        size: req.file.size,
+        parser,
+        extractedMarkdownFileUrl: markdownFilename ? fileUrlFor(projectId, markdownFilename) : undefined,
+        extractedJsonFileUrl: jsonFilename ? fileUrlFor(projectId, jsonFilename) : undefined,
+      },
     };
     res.json(addAsset(projectId, asset));
   } catch (e: any) {

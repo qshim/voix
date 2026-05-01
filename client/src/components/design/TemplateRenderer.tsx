@@ -1,10 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import type { Slide, TemplateTextBlock } from '@shared/types';
 import ReactMarkdown from 'react-markdown';
+import { usePresentationStore } from '../../stores/presentationStore';
+import { AnimatedTextContent } from './AnimatedTextContent';
 
 import {
   getSpecialTemplateScale,
   getMotionAnimation,
+  getBlockMotionStyles,
   createEditableTemplateBlocks,
   normalizePresetTree,
 } from './utils/templateHelpers';
@@ -19,6 +22,7 @@ export function SlideTemplateCanvas({
   textShadow,
   onUpdateSlide,
   pointerThroughCanvas = false,
+  forceWhiteText = false,
 }: {
   slide: Slide;
   parsed: { title: string; bullets: string[]; quote: string; tableRows: string[] };
@@ -29,20 +33,20 @@ export function SlideTemplateCanvas({
   onUpdateSlide: (patch: Partial<Slide>) => void;
   /** When true, only explicit children receive pointer events (e.g. so slide media can be clicked). */
   pointerThroughCanvas?: boolean;
+  forceWhiteText?: boolean;
 }) {
   const editableTemplateId = slide.templateId?.startsWith('figma-') ? slide.templateId : null;
   const textSizeScale = slide.textStyle?.sizeScale ?? 0.76;
   const textFontFamily = slide.textStyle?.fontFamily;
   const textFontWeight = slide.textStyle?.fontWeight;
-  const styledTextColor = slide.textStyle?.color ?? textColor;
-  const styledSubTextColor = slide.textStyle?.color ?? subTextColor;
+  const styledTextColor = forceWhiteText ? '#f5f7ff' : (slide.textStyle?.color ?? textColor);
+  const styledSubTextColor = forceWhiteText ? '#f5f7ff' : (slide.textStyle?.color ?? subTextColor);
   const motionStyle = getMotionAnimation(
     slide.textStyle?.motionPreset,
     slide.textStyle?.motionIntensity ?? 1,
     slide.textStyle?.motionSpeed ?? 1,
   );
   const editableHostRef = useRef<HTMLDivElement>(null);
-  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [clipboardBlock, setClipboardBlock] = useState<TemplateTextBlock | null>(null);
   const [dragInfo, setDragInfo] = useState<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const [resizeInfo, setResizeInfo] = useState<{
@@ -59,6 +63,8 @@ export function SlideTemplateCanvas({
   useEffect(() => { resizeInfoRef.current = resizeInfo; }, [resizeInfo]);
   const slideRef = useRef(slide);
   useEffect(() => { slideRef.current = slide; }, [slide]);
+  const selectedBlockId = usePresentationStore((state) => state.selectedTemplateBlockId);
+  const setSelectedBlockId = usePresentationStore((state) => state.setSelectedTemplateBlockId);
 
   /** Legacy welcome / title slides had no templateId → static canvas, no selection. Promote to figma-1 + blocks. */
   useEffect(() => {
@@ -92,6 +98,14 @@ export function SlideTemplateCanvas({
     const changed = migrated.some((b, i) => b.text !== blocks[i]?.text);
     if (changed) onUpdateSlide({ templateTextBlocks: migrated });
   }, [editableTemplateId, slide.content, slide.templateTextBlocks, slide.title, onUpdateSlide]);
+
+  useEffect(() => {
+    if (!selectedBlockId) return;
+    const blocks = slide.templateTextBlocks ?? [];
+    if (!blocks.some((block) => block.id === selectedBlockId)) {
+      setSelectedBlockId(null);
+    }
+  }, [selectedBlockId, setSelectedBlockId, slide.templateTextBlocks]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -207,7 +221,7 @@ export function SlideTemplateCanvas({
         editableSpecialRaw,
         0.56 * textSizeScale,
         0.84,
-        { fontFamily: textFontFamily, fontWeight: textFontWeight, color: slide.textStyle?.color },
+        { fontFamily: textFontFamily, fontWeight: textFontWeight, color: forceWhiteText ? '#f5f7ff' : slide.textStyle?.color },
         motionStyle,
       )
       : null;
@@ -239,106 +253,129 @@ export function SlideTemplateCanvas({
         )}
         {[...(slide.templateTextBlocks ?? [])]
           .sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0))
-          .map((block) => (
-          <div
-            key={block.id}
-            onPointerDown={(e) => {
-              const target = e.target as HTMLElement;
-              if (target.closest('[data-text-resize]')) return;
-              if (target.closest('[contenteditable="true"]')) return;
-              const host = editableHostRef.current;
-              if (!host) return;
-              const hostRect = host.getBoundingClientRect();
-              const blockRect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
-              setSelectedBlockId(block.id);
-              setDragInfo({
-                id: block.id,
-                offsetX: e.clientX - blockRect.left,
-                offsetY: e.clientY - blockRect.top,
-              });
-              if (hostRect.width < 1 || hostRect.height < 1) setDragInfo(null);
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setSelectedBlockId(block.id);
-              setContextMenu({ id: block.id, x: e.clientX, y: e.clientY });
-            }}
-            style={{
-              position: 'absolute',
-              left: `${block.x}%`,
-              top: `${block.y}%`,
-              transform: 'translate(0, 0)',
-              zIndex: block.zIndex ?? 0,
-              minWidth: 60,
-              maxWidth: `${block.maxWidth ?? 40}%`,
-              padding: '2px 4px',
-              border: selectedBlockId === block.id ? '1px solid #5f9dff' : '1px dashed rgba(95,157,255,0.35)',
-              borderRadius: 4,
-              background: selectedBlockId === block.id ? 'rgba(14,21,36,0.08)' : 'transparent',
-              cursor: 'move',
-              userSelect: 'none',
-              pointerEvents: 'auto',
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedBlockId(block.id);
-            }}
-          >
-            <div
-              contentEditable
-              suppressContentEditableWarning
-              onBlur={(e) => updateBlock(block.id, { text: e.currentTarget.textContent || '' })}
-              style={{
-                fontSize: block.fontSize,
-                fontFamily: textFontFamily ?? undefined,
-                fontWeight: textFontWeight ?? block.fontWeight ?? 400,
-                color: styledTextColor,
-                lineHeight: 1.35,
-                textShadow,
-                outline: 'none',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-                userSelect: 'text',
-                cursor: 'text',
-                transform: `scale(${textSizeScale})`,
-                transformOrigin: 'left top',
-                ...motionStyle,
-              }}
-            >
-              {block.text}
-            </div>
-            {selectedBlockId === block.id ? (
+          .map((block) => {
+            const blockMotion = getBlockMotionStyles(
+              block.motionPreset,
+              block.motionIntensity ?? 1,
+              block.motionSpeed ?? 1,
+              block.text,
+            );
+            return (
               <div
-                data-text-resize
+                key={block.id}
                 onPointerDown={(e) => {
-                  e.stopPropagation();
-                  const wrap = (e.currentTarget as HTMLElement).parentElement as HTMLDivElement | null;
-                  if (!wrap) return;
-                  const br = wrap.getBoundingClientRect();
-                  setResizeInfo({
+                  const target = e.target as HTMLElement;
+                  if (target.closest('[data-text-resize]')) return;
+                  if (target.closest('[contenteditable="true"]')) return;
+                  const host = editableHostRef.current;
+                  if (!host) return;
+                  const hostRect = host.getBoundingClientRect();
+                  const blockRect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+                  setSelectedBlockId(block.id);
+                  setDragInfo({
                     id: block.id,
-                    startClientX: e.clientX,
-                    startWpx: br.width,
-                    origMaxWidth: block.maxWidth ?? 40,
-                    origFontSize: block.fontSize,
+                    offsetX: e.clientX - blockRect.left,
+                    offsetY: e.clientY - blockRect.top,
                   });
+                  if (hostRect.width < 1 || hostRect.height < 1) setDragInfo(null);
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setSelectedBlockId(block.id);
+                  setContextMenu({ id: block.id, x: e.clientX, y: e.clientY });
                 }}
                 style={{
                   position: 'absolute',
-                  right: -4,
-                  bottom: -4,
-                  width: 10,
-                  height: 10,
-                  background: '#5f9dff',
-                  borderRadius: 2,
-                  cursor: 'nwse-resize',
-                  zIndex: 2,
-                  border: '1px solid #0f1420',
+                  left: `${block.x}%`,
+                  top: `${block.y}%`,
+                  transform: 'translate(0, 0)',
+                  zIndex: block.zIndex ?? 0,
+                  minWidth: 60,
+                  maxWidth: `${block.maxWidth ?? 40}%`,
+                  padding: '2px 4px',
+                  border: selectedBlockId === block.id ? '1px solid #5f9dff' : '1px solid transparent',
+                  borderRadius: 4,
+                  background: selectedBlockId === block.id ? 'rgba(14,21,36,0.08)' : 'transparent',
+                  cursor: 'move',
+                  userSelect: 'none',
+                  pointerEvents: 'auto',
                 }}
-              />
-            ) : null}
-          </div>
-        ))}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedBlockId(block.id);
+                }}
+              >
+                <div
+                  key={`motion-${block.id}-${block.motionPreset ?? 'none'}-${block.motionNonce ?? 0}`}
+                  style={{
+                    transformOrigin: 'left top',
+                    ...blockMotion.wrapperStyle,
+                  }}
+                >
+                  <div
+                    contentEditable
+                    suppressContentEditableWarning
+                    onBlur={(e) => updateBlock(block.id, { text: e.currentTarget.textContent || '' })}
+                    style={{
+                      fontSize: block.fontSize,
+                      fontFamily: block.fontFamily ?? textFontFamily ?? undefined,
+                      fontWeight: block.fontWeight ?? textFontWeight ?? 400,
+                      color: forceWhiteText ? '#f5f7ff' : (block.color ?? styledTextColor),
+                      lineHeight: block.lineHeight ?? 1.35,
+                      letterSpacing: block.letterSpacing,
+                      textShadow,
+                      outline: 'none',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      userSelect: 'text',
+                      cursor: 'text',
+                      transform: `scale(${textSizeScale})`,
+                      transformOrigin: 'left top',
+                      ...blockMotion.textStyle,
+                    }}
+                  >
+                    <AnimatedTextContent
+                      text={block.text}
+                      preset={block.motionPreset}
+                      intensity={block.motionIntensity ?? 1}
+                      speed={block.motionSpeed ?? 1}
+                      motionNonce={block.motionNonce ?? 0}
+                    />
+                  </div>
+                </div>
+                {selectedBlockId === block.id ? (
+                  <div
+                    data-text-resize
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      const wrap = (e.currentTarget as HTMLElement).parentElement as HTMLDivElement | null;
+                      if (!wrap) return;
+                      const br = wrap.getBoundingClientRect();
+                      setResizeInfo({
+                        id: block.id,
+                        startClientX: e.clientX,
+                        startWpx: br.width,
+                        origMaxWidth: block.maxWidth ?? 40,
+                        origFontSize: block.fontSize,
+                      });
+                    }}
+                    style={{
+                      position: 'absolute',
+                      right: -4,
+                      bottom: -4,
+                      width: 10,
+                      height: 10,
+                      background: '#5f9dff',
+                      borderRadius: 2,
+                      cursor: 'nwse-resize',
+                      zIndex: 2,
+                      border: '1px solid #0f1420',
+                    }}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
         {contextMenu && (
           <div
             style={{
@@ -385,7 +422,7 @@ export function SlideTemplateCanvas({
       specialRaw,
       0.68 * textSizeScale,
       0.84,
-      { fontFamily: textFontFamily, fontWeight: textFontWeight, color: slide.textStyle?.color },
+      { fontFamily: textFontFamily, fontWeight: textFontWeight, color: forceWhiteText ? '#f5f7ff' : slide.textStyle?.color },
       motionStyle,
     )
     : specialRaw;
@@ -477,7 +514,7 @@ export function SlideTemplateCanvas({
         ))}
       </div>
       {mode === 'render' && !parsed.bullets.length && (
-        <div className="gen-prose" style={{ marginTop: 12, color: subTextColor, ...motionStyle }}>
+        <div className={`gen-prose${forceWhiteText ? ' gen-prose-force-white' : ''}`} style={{ marginTop: 12, color: subTextColor, ...motionStyle }}>
           <ReactMarkdown>{slide.content || ''}</ReactMarkdown>
         </div>
       )}
